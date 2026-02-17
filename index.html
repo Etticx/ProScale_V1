@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProScale | Intelligent Autoscaler V1</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <header>
+        <div class="logo">PROSCALE_V1</div>
+        <div style="display:flex; gap: 20px; align-items:center;">
+            <button class="sim-btn" onclick="simulateSpike()">⚡ SIMULATE SPIKE</button>
+            <div class="status-pill"><div class="pulse-dot"></div>SYSTEM ONLINE</div>
+        </div>
+    </header>
+
+    <nav class="nav-tabs">
+        <button class="nav-tab active" onclick="switchTab('main')">MAIN SIMULATION</button>
+        <button class="nav-tab" onclick="switchTab('matrix')">FULL RULE MATRIX (36)</button>
+        <button class="nav-tab" onclick="switchTab('business')">BUSINESS PLAN</button>
+    </nav>
+
+    <!-- TAB 1: MAIN SIMULATION -->
+    <div id="tab-main" class="tab-content active">
+        <div class="dashboard-grid">
+            
+            <div class="panel">
+                <div class="panel-title"><span>// 1. FUZZIFICATION (INPUTS)</span></div>
+                
+                <div class="input-group">
+                    <div class="input-header"><span style="color: var(--neon-blue);">● TRAFFIC (3 Sets)</span><div><span id="trafficVal" class="metric-value">0</span><span class="metric-unit">REQ/S</span></div></div>
+                    <input type="range" id="trafficSlider" min="0" max="4000" value="500">
+                    <canvas id="trafficCanvas" class="fuzzy-graph"></canvas>
+                </div>
+
+                <div class="input-group">
+                    <div class="input-header"><span style="color: var(--neon-purple);">● CPU (3 Sets)</span><div><span id="cpuVal" class="metric-value">0</span><span class="metric-unit">%</span></div></div>
+                    <input type="range" id="cpuSlider" min="0" max="100" value="20">
+                    <canvas id="cpuCanvas" class="fuzzy-graph"></canvas>
+                </div>
+
+                <div class="input-group">
+                    <div class="input-header"><span style="color: var(--neon-yellow);">● RAM (2 Sets)</span><div><span id="ramVal" class="metric-value">0</span><span class="metric-unit">%</span></div></div>
+                    <input type="range" id="ramSlider" min="0" max="100" value="30">
+                    <canvas id="ramCanvas" class="fuzzy-graph"></canvas>
+                </div>
+
+                <div class="input-group" style="margin-bottom:0;">
+                    <div class="input-header"><span style="color: var(--neon-pink);">● LATENCY (2 Sets)</span><div><span id="lagVal" class="metric-value">0</span><span class="metric-unit">MS</span></div></div>
+                    <input type="range" id="lagSlider" min="0" max="1500" value="50">
+                    <canvas id="lagCanvas" class="fuzzy-graph"></canvas>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title"><span>// 2. INFERENCE (AGGREGATION)</span></div>
+                <div class="output-display">
+                    <div class="decision-circle" id="decisionCircle">
+                        <div class="glow-ring"></div>
+                        <div class="decision-label">RESULT (COG)</div>
+                        <div class="decision-val" id="actionText">HOLD</div>
+                        <div class="status-pill" id="scalePill" style="margin-top:10px; background:#333; color:#fff; border:none;">OPTIMAL</div>
+                    </div>
+                    
+                    <div style="width:100%; text-align:left; margin-bottom:5px; color:var(--text-muted); font-size:0.7rem; display:flex; justify-content:space-between;">
+                        <span>DEFUZZIFICATION (CENTROID OF AREA)</span>
+                        <span>0-100 SCALE</span>
+                    </div>
+                    
+                    <canvas id="defuzzCanvas" class="fuzzy-graph" style="height:140px; border:1px solid #222; background:#080808;"></canvas>
+                    
+                    <div style="width:100%; display:flex; justify-content:space-between; font-size:0.6rem; color:#666; margin-top:5px; font-family:'JetBrains Mono'; text-transform:uppercase;">
+                        <span style="flex:1; text-align:center;">Down</span>
+                        <span style="flex:1; text-align:center;">Maintain</span>
+                        <span style="flex:1; text-align:center;">Scale Up</span>
+                        <span style="flex:1; text-align:center;">Emergency</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="console" id="consoleLog"><div class="log-entry"><span class="timestamp">[10:00:01]</span> <span style="color:#fff">System initialized. Generated 36 rules.</span></div></div>
+    </div>
+
+    <!-- TAB 2: RULES MATRIX -->
+    <div id="tab-matrix" class="tab-content">
+        <div class="panel" style="margin-bottom: 0;">
+            <div class="panel-title"><span>// COMPLETE KNOWLEDGE BASE (3 x 3 x 2 x 2 = 36 Rules)</span></div>
+            <div class="matrix-table-container">
+                <table class="matrix-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>TRAFFIC</th>
+                            <th>CPU</th>
+                            <th>RAM</th>
+                            <th>LATENCY</th>
+                            <th>CONSEQUENT</th>
+                        </tr>
+                    </thead>
+                    <tbody id="matrixTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: BUSINESS PLAN -->
+    <div id="tab-business" class="tab-content">
+        <div class="biz-grid">
+            
+            <!-- Target Audience -->
+            <div class="biz-card">
+                <div class="biz-header">
+                    <span class="biz-icon">🎯</span>
+                    <span class="biz-title">Target Audience: "The Cloud Architect"</span>
+                </div>
+                <div class="biz-text">
+                    <strong>Persona:</strong> DevOps Engineers & CTOs managing high-traffic cloud infrastructure.<br><br>
+                    <strong>Pain Points:</strong>
+                    <ul>
+                        <li>"Why did we scale down before the second traffic wave?"</li>
+                        <li>Over-provisioning costs (Cloud bill shock).</li>
+                        <li>"Flapping" (Rapid up/down scaling) causing downtime.</li>
+                    </ul>
+                    <strong>The Goal:</strong> Intelligent, predictive scaling that reacts to nuanced system states, not just binary CPU thresholds.
+                </div>
+                <div class="biz-stat">$50k/mo</div>
+                <div class="biz-text" style="text-align:center;">Avg. Cloud Spend of Target Client</div>
+            </div>
+
+            <!-- Revenue Models -->
+            <div class="biz-card">
+                <div class="biz-header">
+                    <span class="biz-icon">💰</span>
+                    <span class="biz-title">Revenue Models</span>
+                </div>
+                
+                <div class="rev-model">
+                    <div>
+                        <div style="color:#fff; font-weight:bold;">🆓 Freemium</div>
+                        <div style="font-size:0.75rem; color:#888;">Core Simulation & Basic Rules</div>
+                    </div>
+                    <div class="rev-price">$0.00</div>
+                </div>
+
+                <div class="rev-model" style="border-color:var(--neon-blue); background: rgba(0,243,255,0.05);">
+                    <div>
+                        <div style="color:#fff; font-weight:bold;">⭐ SaaS / Pro (Most Popular)</div>
+                        <div style="font-size:0.75rem; color:#888;">Live Metrics (Prometheus) & Alerts</div>
+                    </div>
+                    <div class="rev-price">$499/mo</div>
+                </div>
+
+                <div class="rev-model">
+                    <div>
+                        <div style="color:#fff; font-weight:bold;">🏢 Enterprise License</div>
+                        <div style="font-size:0.75rem; color:#888;">On-Premise & Custom Logic Audit</div>
+                    </div>
+                    <div class="rev-price">$50k/yr</div>
+                </div>
+            </div>
+
+            <!-- Fuzzy SWOT -->
+            <div class="biz-card" style="grid-column: 1 / -1;">
+                <div class="biz-header">
+                    <span class="biz-icon">📊</span>
+                    <span class="biz-title">Fuzzy SWOT Analysis</span>
+                </div>
+                <div class="swot-grid">
+                    <div class="swot-item swot-s">
+                        <strong>💪 Strengths</strong><br>
+                        Nuanced logic handles "Gray Areas" where binary thresholds fail. Prevents scaling flapping.
+                    </div>
+                    <div class="swot-item swot-w">
+                        <strong>⚠️ Weaknesses</strong><br>
+                        Higher complexity setup. Requires expert knowledge to tune membership functions for specific apps.
+                    </div>
+                    <div class="swot-item swot-o">
+                        <strong>🚀 Opportunities</strong><br>
+                        Explosive growth in Kubernetes & Serverless. Integration with AI-Ops platforms.
+                    </div>
+                    <div class="swot-item swot-t">
+                        <strong>🛡️ Threats</strong><br>
+                        Native Cloud Autoscalers (AWS/Azure) improving their default algorithms (Predictive Scaling).
+                    </div>
+                </div>
+            </div>
+
+            <!-- Roadmap -->
+            <div class="biz-card" style="grid-column: 1 / -1;">
+                <div class="biz-header">
+                    <span class="biz-icon">🗺️</span>
+                    <span class="biz-title">The Growth Roadmap</span>
+                </div>
+                <div class="roadmap-steps">
+                    <div class="step">
+                        <div class="step-num">1</div>
+                        <span class="step-title">MVP Phase</span>
+                        <span class="step-desc">Proof of Concept simulation (Current State). Validating inference engine logic.</span>
+                    </div>
+                    <div class="step">
+                        <div class="step-num">2</div>
+                        <span class="step-title">Beta Phase</span>
+                        <span class="step-desc">Kubernetes Operator integration. Testing with 50 Pilot DevOps teams.</span>
+                    </div>
+                    <div class="step">
+                        <div class="step-num">3</div>
+                        <span class="step-title">Global Launch</span>
+                        <span class="step-desc">Multi-cloud Federation support. Enterprise API & SSO rollout.</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
